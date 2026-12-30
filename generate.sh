@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -eu
+set -euo pipefail
 
 VERB=1
 NO_IPV6=0
@@ -80,12 +80,13 @@ echo "Please wait, riseup API can be very slow..."
 # Download new VPN client certs (private and public keys)
 if [ -n "${CURL_NO_SILENT+x}" ]; then echo "curl riseup certificate from https://api.black.riseup.net/3/cert"; fi
 # shellcheck disable=SC2086
-key_cert=$(curl ${CURL_VERBOSE:+-v} ${CURL_NO_SILENT--sS} --fail --connect-timeout 10 --retry 3 -H "Accept: text/html" https://api.black.riseup.net/3/cert)
+key_cert=$(curl ${CURL_VERBOSE:+-v} ${CURL_NO_SILENT--sS} --proto '=https' --tlsv1.2 --fail --connect-timeout 10 --retry 3 -H "Accept: text/html" https://api.black.riseup.net/3/cert)
 # shellcheck disable=SC2086
-ca_cert=$(curl ${CURL_VERBOSE:+-v} ${CURL_NO_SILENT--sS} --fail --connect-timeout 10 --retry 3 -H "Accept: text/html" https://black.riseup.net/ca.crt)
+ca_cert=$(curl ${CURL_VERBOSE:+-v} ${CURL_NO_SILENT--sS} --proto '=https' --tlsv1.2 --fail --connect-timeout 10 --retry 3 -H "Accept: text/html" https://black.riseup.net/ca.crt)
 
 # Copy the sample openvpn conf
 cp riseup-ovpn.sample.conf $OVPN_CONF
+chmod 0600 $OVPN_CONF
 sed -i '/^remote .*$/d' $OVPN_CONF
 sed -i "s/^verb .*$/verb $VERB/g" $OVPN_CONF
 key=$(echo "$key_cert" | sed -e '/BEGIN RSA/,/END RSA/!d')
@@ -122,7 +123,7 @@ fi
 # Get the VPN IP list, and add them to openvpn conf
 if [ -n "${CURL_NO_SILENT+x}" ]; then echo "curl riseup servers list from https://api.black.riseup.net/3/config/eip-service.json"; fi
 # shellcheck disable=SC2086
-gateways=$(curl ${CURL_VERBOSE:+-v} ${CURL_NO_SILENT--sS} --fail --connect-timeout 10 --retry 3 -H "Accept: application/json" https://api.black.riseup.net/3/config/eip-service.json | jq '.gateways')
+gateways=$(curl ${CURL_VERBOSE:+-v} ${CURL_NO_SILENT--sS} --proto '=https' --tlsv1.2 --fail --connect-timeout 10 --retry 3 -H "Accept: application/json" https://api.black.riseup.net/3/config/eip-service.json | jq '.gateways')
 
 if [[ ${#SELECTED_LOCATIONS[@]} -gt 0 ]]; then
 	echo -e "\e[33;3mFiltering servers by location: $LOCATION_FILTER\e[0m"
