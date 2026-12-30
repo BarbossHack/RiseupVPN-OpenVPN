@@ -5,28 +5,28 @@ set -eu
 ARGS=" $* "
 VERB=1
 if [[ "$ARGS" = *" -v "* ]]; then
-    CURL_NO_SILENT=
-    VERB=3
+	CURL_NO_SILENT=
+	VERB=3
 elif [[ "$ARGS" = *" -vvv "* ]]; then
-    CURL_VERBOSE=1
-    CURL_NO_SILENT=
-    VERB=5
-    set -x
+	CURL_VERBOSE=1
+	CURL_NO_SILENT=
+	VERB=5
+	set -x
 fi
 
 OVPN_CONF=riseup-ovpn.conf
 
 # Check requirements
 if ! command -v jq >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || ! command -v ip >/dev/null 2>&1; then
-    echo -e "\e[31m[-] Please install the following requirements to run this script:\e[0m"
-    echo "Debian    $ apt install -y jq curl iproute2"
-    echo "Fedora    $ dnf install -y jq curl iproute"
-    echo "Alpine    $ apk add jq curl iproute2"
-    echo "OpenWrt   $ apk add jq curl iproute2"
-    echo "Nixos     $ nix-shell -p jq curl iproute2"
-    echo "Archlinux $ pacman -Sy --noconfirm jq curl iproute2"
-    echo "VoidLinux $ xbps-install -Sy jq curl iproute2"
-    exit 1
+	echo -e "\e[31m[-] Please install the following requirements to run this script:\e[0m"
+	echo "Debian    $ apt install -y jq curl iproute2"
+	echo "Fedora    $ dnf install -y jq curl iproute"
+	echo "Alpine    $ apk add jq curl iproute2"
+	echo "OpenWrt   $ apk add jq curl iproute2"
+	echo "Nixos     $ nix-shell -p jq curl iproute2"
+	echo "Archlinux $ pacman -Sy --noconfirm jq curl iproute2"
+	echo "VoidLinux $ xbps-install -Sy jq curl iproute2"
+	exit 1
 fi
 
 echo "Please wait, riseup API can be very slow..."
@@ -49,8 +49,8 @@ echo -e "\n<cert>\n$cert\n</cert>" >>$OVPN_CONF
 echo -e "\n<ca>\n$ca_cert\n</ca>" >>$OVPN_CONF
 
 if [[ "$ARGS" = *" --no-ipv6 "* ]]; then
-    echo -e "\e[33;3mIPv6 disabled.\e[0m"
-    echo '
+	echo -e "\e[33;3mIPv6 disabled.\e[0m"
+	echo '
 # Disable IPv6
 pull-filter ignore "tun-ipv6"
 pull-filter ignore "route-ipv6"
@@ -59,16 +59,15 @@ pull-filter ignore "redirect-gateway"
 block-ipv6
 redirect-gateway def1' >>$OVPN_CONF
 elif ! ip a | grep inet6 >/dev/null 2>&1; then
-    echo -e "\e[33;3mIPv6 appears to be disabled on your host. You may want to explicitly disable it using --no-ipv6\e[0m"
+	echo -e "\e[33;3mIPv6 appears to be disabled on your host. You may want to explicitly disable it using --no-ipv6\e[0m"
 fi
 
-if [[ "$ARGS" = *" --no-dns-leak "* ]]; then
-    echo -e "\e[33;3mAvoid using ISP dns servers.\e[0m"
-    echo '
-# Avoid using ISP dns servers
-pull-filter ignore "block-outside-dns"
-pull-filter ignore "dhcp-option"
-dhcp-option DNS 1.1.1.1
+if [[ "$ARGS" = *" --no-up-down "* ]]; then
+	echo -e "\e[33;3mUp/down scripts disabled.\e[0m"
+else
+	echo -e "\e[33;3mAdding up/down scripts to avoid using ISP dns servers. Disable them with --no-up-down\e[0m"
+	echo '
+# Up/down scripts (avoid using ISP dns servers)
 script-security 2
 up "/usr/bin/env bash -c '\''/etc/openvpn/update-resolv-conf $* || /etc/openvpn/up.sh $*'\''"
 down "/usr/bin/env bash -c '\''/etc/openvpn/update-resolv-conf $* || /etc/openvpn/down.sh $*'\''"' >>$OVPN_CONF
@@ -80,14 +79,14 @@ if [ -n "${CURL_NO_SILENT+x}" ]; then echo "curl riseup servers list from https:
 gateways=$(curl ${CURL_VERBOSE:+-v} ${CURL_NO_SILENT--sS} --fail --connect-timeout 10 --retry 3 -H "Accept: application/json" https://api.black.riseup.net/3/config/eip-service.json | jq '.gateways')
 
 for gateway_b64 in $(echo "$gateways" | jq -r '.[] | @base64'); do
-    gateway=$(echo "$gateway_b64" | base64 -d)
-    ip_address=$(echo "$gateway" | jq -r '.ip_address')
-    host=$(echo "$gateway" | jq -r '.host')
-    location=$(echo "$gateway" | jq -r '.location')
-    ports=$(echo "$gateway" | jq -r '.capabilities.transport[] | select( .type | contains("openvpn")) | .ports[]')
-    for port in $ports; do
-        sed -i "/^remote-random$/i remote $ip_address $port # $host ($location)" $OVPN_CONF
-    done
+	gateway=$(echo "$gateway_b64" | base64 -d)
+	ip_address=$(echo "$gateway" | jq -r '.ip_address')
+	host=$(echo "$gateway" | jq -r '.host')
+	location=$(echo "$gateway" | jq -r '.location')
+	ports=$(echo "$gateway" | jq -r '.capabilities.transport[] | select( .type | contains("openvpn")) | .ports[]')
+	for port in $ports; do
+		sed -i "/^remote-random$/i remote $ip_address $port # $host ($location)" $OVPN_CONF
+	done
 done
 
 echo "OpenVPN conf was created with success !"
