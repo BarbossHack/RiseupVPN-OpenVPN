@@ -15,13 +15,14 @@ sudo openvpn --config riseup-ovpn.conf
 curl ipinfo.io
 ```
 
-| Options                 | Description                                                                                                                               |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `-v`                    | Verbose mode.                                                                                                                             |
-| `-vvv`                  | Very verbose mode (enables `set -x` for full debugging output).                                                                           |
-| `--no-ipv6`             | Explicitly disables IPv6 in the generated OpenVPN configuration. Required if IPv6 is disabled on your host.                               |
-| `--no-up-down`          | Disables the default OpenVPN up/down scripts (`script-security`, `up`, and `down`) used to avoid using your ISP's DNS servers.            |
-| `--location <loc,...>`  | Restrict servers to the given location(s), case-insensitive and comma-separated (e.g. `--location Paris,Amsterdam`).                      |
+| Options                | Description                                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `-v`                   | Verbose mode.                                                                                                                          |
+| `-vvv`                 | Very verbose mode (enables `set -x` for full debugging output).                                                                        |
+| `--no-ipv6`            | Explicitly disables IPv6 in the generated OpenVPN configuration. Required if IPv6 is disabled on your host.                            |
+| `--no-up-down`         | Disables the default OpenVPN up/down scripts (`script-security`, `up`, and `down`) used to avoid using your ISP's DNS servers.         |
+| `--location <loc,...>` | Restrict servers to the given location(s), case-insensitive and comma-separated (e.g. `--location Paris,Amsterdam`).                   |
+| `--config <path>`      | Path to the sample OpenVPN config file (defaults to `riseup-ovpn.sample.conf` next to `generate.sh`).                                  |
 
 ## What is RiseupVPN ?
 

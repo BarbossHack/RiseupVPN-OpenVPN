@@ -6,6 +6,7 @@ VERB=1
 NO_IPV6=0
 NO_UP_DOWN=0
 LOCATION_FILTER=""
+SAMPLE_CONF=""
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -24,6 +25,21 @@ while [[ $# -gt 0 ]]; do
 		;;
 	--no-up-down)
 		NO_UP_DOWN=1
+		;;
+	--config)
+		if [[ $# -lt 2 || -z "$2" ]]; then
+			echo -e "\e[31m[-] Missing value for --config , eg: --config /path/to/riseup-ovpn.sample.conf\e[0m"
+			exit 1
+		fi
+		SAMPLE_CONF="$2"
+		shift
+		;;
+	--config=*)
+		SAMPLE_CONF="${1#*=}"
+		if [[ -z "$SAMPLE_CONF" ]]; then
+			echo -e "\e[31m[-] Missing value for --config , eg: --config /path/to/riseup-ovpn.sample.conf\e[0m"
+			exit 1
+		fi
 		;;
 	--location)
 		if [[ $# -lt 2 || -z "$2" ]]; then
@@ -62,6 +78,23 @@ fi
 
 OVPN_CONF=riseup-ovpn.conf
 
+if [[ -z "$SAMPLE_CONF" ]]; then
+	SCRIPT_PATH="${BASH_SOURCE[0]}"
+	while [[ -L "$SCRIPT_PATH" ]]; do
+		SCRIPT_DIR=$(cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)
+		SCRIPT_PATH=$(readlink "$SCRIPT_PATH")
+		[[ "$SCRIPT_PATH" != /* ]] && SCRIPT_PATH="$SCRIPT_DIR/$SCRIPT_PATH"
+	done
+	SCRIPT_DIR=$(cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)
+	SAMPLE_CONF="$SCRIPT_DIR/riseup-ovpn.sample.conf"
+fi
+
+if [[ ! -f "$SAMPLE_CONF" || ! -r "$SAMPLE_CONF" ]]; then
+	echo -e "\e[31m[-] Sample OpenVPN config file not found or not readable: $SAMPLE_CONF\e[0m"
+	echo -e "\e[33;3mSpecify its path using --config /path/to/riseup-ovpn.sample.conf\e[0m"
+	exit 1
+fi
+
 # Check requirements
 if ! command -v jq >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || ! command -v ip >/dev/null 2>&1; then
 	echo -e "\e[31m[-] Please install the following requirements to run this script:\e[0m"
@@ -85,8 +118,8 @@ key_cert=$(curl ${CURL_VERBOSE:+-v} ${CURL_NO_SILENT--sS} --proto '=https' --tls
 ca_cert=$(curl ${CURL_VERBOSE:+-v} ${CURL_NO_SILENT--sS} --proto '=https' --tlsv1.2 --fail --connect-timeout 10 --retry 3 -H "Accept: text/html" https://black.riseup.net/ca.crt)
 
 # Copy the sample openvpn conf
-cp riseup-ovpn.sample.conf $OVPN_CONF
-chmod 0600 $OVPN_CONF
+cp "$SAMPLE_CONF" "$OVPN_CONF"
+chmod 0600 "$OVPN_CONF"
 sed -i '/^remote .*$/d' $OVPN_CONF
 sed -i "s/^verb .*$/verb $VERB/g" $OVPN_CONF
 key=$(echo "$key_cert" | sed -e '/BEGIN RSA/,/END RSA/!d')
